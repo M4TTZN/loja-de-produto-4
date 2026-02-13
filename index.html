@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-br" x-data="nevolisApp()">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEVOLIS | Hub de Inclusão e Tecnologia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCxXJEx9IL4-6R6NaV98HL2jqQ2Wts50Qg",
+            authDomain: "nevolis-loja.firebaseapp.com",
+            projectId: "nevolis-loja",
+            storageBucket: "nevolis-loja.firebasestorage.app",
+            messagingSenderId: "371278096577",
+            appId: "1:371278096577:web:a2b1e93fbcfd7c2e5b8c40",
+            measurementId: "G-5JBYJ0RXPR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Funções Globais para o Alpine.js
+        window.fbRegister = (email, pass) => createUserWithEmailAndPassword(auth, email, pass);
+        window.fbLogin = (email, pass) => signInWithEmailAndPassword(auth, email, pass);
+        window.fbLogout = () => signOut(auth);
+        window.onAuth = (callback) => onAuthStateChanged(auth, callback);
+    </script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+        .gradient-nevolis { background: linear-gradient(135deg, #0056b3 0%, #ff8c00 100%); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans antialiased text-slate-900" x-init="initAuth()">
+
+    <div x-show="showAuth" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md">
+        <div @click.away="showAuth = false" class="bg-white w-full max-w-md rounded-[32px] shadow-2xl p-10 animate__animated animate__zoomIn">
+            <h2 class="text-3xl font-black text-blue-900 mb-2" x-text="authMode === 'login' ? 'Entrar na Nevolis' : 'Criar Conta'"></h2>
+            <p class="text-gray-500 mb-8" x-text="authMode === 'login' ? 'Acesse sua conta da loja.' : 'Cadastre-se para comprar.'"></p>
+            
+            <div class="space-y-4">
+                <input x-model="email" type="email" placeholder="E-mail" class="w-full p-4 bg-gray-100 rounded-2xl outline-none focus:ring-2 ring-blue-500 transition">
+                <input x-model="password" type="password" placeholder="Senha" class="w-full p-4 bg-gray-100 rounded-2xl outline-none focus:ring-2 ring-blue-500 transition">
+                
+                <button @click="handleAuth()" class="w-full gradient-nevolis text-white py-4 rounded-2xl font-black shadow-lg hover:scale-[1.02] transition">
+                    <span x-text="authMode === 'login' ? 'ENTRAR' : 'CADASTRAR'"></span>
+                </button>
+                
+                <button @click="authMode = (authMode === 'login' ? 'reg' : 'login')" class="w-full text-sm font-bold text-gray-400 hover:text-blue-600">
+                    <span x-text="authMode === 'login' ? 'Novo por aqui? Crie uma conta' : 'Já tem conta? Faça Login'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bg-white sticky top-0 z-50 border-b border-gray-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" @click="view = 'shop'">
+                <div class="w-10 h-10 gradient-nevolis rounded-xl flex items-center justify-center text-white font-black text-xl shadow-md">N</div>
+                <span class="text-2xl font-black tracking-tighter text-blue-900">NEVOLIS</span>
+            </div>
+
+            <div class="hidden lg:flex space-x-8 font-bold text-gray-500 uppercase text-xs tracking-widest">
+                <button @click="view = 'shop'" :class="view === 'shop' && 'text-blue-600 border-b-2 border-blue-600'">Loja</button>
+                <button @click="view = 'carreira'" :class="view === 'carreira' && 'text-blue-600 border-b-2 border-blue-600'">Trabalhe Conosco</button>
+                <button @click="view = 'suporte'" :class="view === 'suporte' && 'text-blue-600 border-b-2 border-blue-600'">Suporte</button>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <template x-if="user">
+                    <div class="flex items-center gap-4">
+                        <span class="text-xs font-bold text-blue-900" x-text="user.email"></span>
+                        <button @click="logout()" class="text-red-500 transition"><i data-lucide="log-out" class="w-5 h-5"></i></button>
+                    </div>
+                </template>
+                <template x-if="!user">
+                    <button @click="showAuth = true" class="bg-blue-900 text-white px-6 py-2 rounded-xl font-black text-xs">LOGIN</button>
+                </template>
+            </div>
+        </div>
+    </nav>
+
+    <template x-if="view === 'shop'">
+        <main class="max-w-7xl mx-auto px-6 py-12">
+            <div class="mb-12 rounded-[40px] gradient-nevolis p-12 text-white flex justify-between items-center overflow-hidden relative">
+                <div class="z-10 relative">
+                    <h2 class="text-5xl font-black mb-4 tracking-tighter">O Ritmo que <br>Transforma.</h2>
+                    <p class="text-blue-100 max-w-md">Jogos desenvolvidos para o aprendizado e autonomia de pessoas neurodivergentes.</p>
+                </div>
+                <div class="hidden md:block opacity-20 text-[180px] font-black absolute -right-10">NEVOLIS</div>
+            </div>
+
+            <div class="flex gap-4 mb-10 overflow-x-auto no-scrollbar pb-2">
+                <button @click="category = 'ALL'" :class="category === 'ALL' ? 'bg-blue-600 text-white shadow-lg' : 'bg-white text-gray-500'" class="px-8 py-3 rounded-2xl font-black transition">TODOS</button>
+                <button @click="category = 'TEA'" :class="category === 'TEA' ? 'bg-blue-600 text-white shadow-lg' : 'bg-white text-gray-500'" class="px-8 py-3 rounded-2xl font-black transition">TEA (AUTISMO)</button>
+                <button @click="category = 'TDAH'" :class="category === 'TDAH' ? 'bg-blue-600 text-white shadow-lg' : 'bg-white text-gray-500'" class="px-8 py-3 rounded-2xl font-black transition">TDAH & FOCO</button>
+                <button @click="category = 'SENSORIAL'" :class="category === 'SENSORIAL' ? 'bg-blue-600 text-white shadow-lg' : 'bg-white text-gray-500'" class="px-8 py-3 rounded-2xl font-black transition">SENSORIAL</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <template x-for="p in filteredProducts()" :key="p.id">
+                    <div class="bg-white rounded-[32px] p-6 shadow-sm border border-gray-50 hover:shadow-2xl transition group flex flex-col">
+                        <div class="h-48 rounded-2xl bg-slate-100 mb-6 overflow-hidden">
+                            <img :src="p.img" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                        </div>
+                        <span class="text-[10px] font-black text-orange-500 uppercase tracking-widest" x-text="p.category"></span>
+                        <h3 class="font-black text-blue-900 text-lg mb-4 h-12 overflow-hidden" x-text="p.name"></h3>
+                        <div class="mt-auto flex justify-between items-center">
+                            <div>
+                                <p class="text-xs text-gray-400 line-through" x-text="'R$ ' + p.oldPrice"></p>
+                                <p class="text-2xl font-black text-blue-600" x-text="'R$ ' + p.price"></p>
+                            </div>
+                            <button @click="addToCart(p)" class="bg-blue-900 text-white p-4 rounded-2xl hover:bg-orange-500 transition shadow-lg shadow-blue-100">
+                                <i data-lucide="shopping-cart"></i>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </main>
+    </template>
+
+    <template x-if="view === 'carreira'">
+        <section class="max-w-4xl mx-auto px-6 py-16 animate__animated animate__fadeIn">
+            <div class="text-center mb-12">
+                <span class="bg-orange-100 text-orange-600 px-4 py-1 rounded-full text-xs font-black uppercase">Junte-se a nós</span>
+                <h2 class="text-5xl font-black text-blue-900 mb-4 tracking-tighter italic">NEVOLIS CARREIRAS</h2>
+                <p class="text-gray-500">Estamos contratando especialistas apaixonados por neurodiversidade.</p>
+            </div>
+
+            <div class="bg-white rounded-[40px] shadow-2xl p-10 border-t-[10px] border-orange-500">
+                <div class="space-y-8">
+                    <div>
+                        <label class="block text-sm font-black text-blue-900 mb-3">Qual sua especialidade técnica?</label>
+                        <select class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 ring-blue-500 border-none">
+                            <option>Pedagogia Clínica</option>
+                            <option>Psicologia (ABA)</option>
+                            <option>Fonoaudiologia</option>
+                            <option>Terapia Ocupacional</option>
+                            <option>Desenvolvimento de Jogos</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-black text-blue-900 mb-3">Como você conheceu a Nevolis?</label>
+                        <textarea class="w-full p-4 bg-gray-50 rounded-2xl h-32 outline-none focus:ring-2 ring-blue-500 border-none" placeholder="Conte um pouco sobre sua trajetória..."></textarea>
+                    </div>
+
+                    <div class="bg-blue-50 p-8 rounded-[32px] text-center">
+                        <p class="font-bold text-blue-900 mb-6 uppercase tracking-widest text-xs">Etapa Final de Inscrição</p>
+                        <a href="https://www.vagas.com.br" target="_blank" class="bg-blue-900 text-white px-10 py-5 rounded-2xl font-black text-lg hover:bg-orange-500 transition shadow-xl inline-flex items-center gap-3">
+                            CONCLUIR NO VAGAS.COM <i data-lucide="external-link"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <script>
+        function nevolisApp() {
+            return {
+                view: 'shop',
+                category: 'ALL',
+                showAuth: false,
+                authMode: 'login',
+                user: null,
+                email: '',
+                password: '',
+                cart: [],
+
+                products: [
+                    { id: 1, category: 'TEA', name: 'Jornada Social Nevolis', price: '149.90', oldPrice: '189.00', img: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b' },
+                    { id: 2, category: 'TEA', name: 'Social Desafio (12-21 anos)', price: '197.00', oldPrice: '250.00', img: 'https://images.unsplash.com/photo-1611996575749-79a3a250f948' },
+                    { id: 3, category: 'TDAH', name: 'Concentra-Max Tabuleiro', price: '125.00', oldPrice: '159.00', img: 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5' },
+                    { id: 4, category: 'SENSORIAL', name: 'Kit Calma (Fidget Pack)', price: '89.90', oldPrice: '110.00', img: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17' },
+                    { id: 5, category: 'TDAH', name: 'Planner Visual Magnético', price: '95.00', oldPrice: '120.00', img: 'https://images.unsplash.com/photo-1583521214690-73421a1829a9' },
+                    { id: 6, category: 'SENSORIAL', name: 'Manta Terapêutica de Peso', price: '320.00', oldPrice: '450.00', img: 'https://images.unsplash.com/photo-1584100936595-c0654b55a2e6' },
+                    { id: 7, category: 'TEA', name: 'Dominó de Expressões', price: '68.00', oldPrice: '85.00', img: 'https://images.unsplash.com/photo-1585338107529-13afc5f02586' },
+                    { id: 8, category: 'TEA', name: 'Kit Primeiros Passos', price: '450.00', oldPrice: '520.00', img: 'https://images.unsplash.com/photo-1596464716127-f2a82984de30' }
+                ],
+
+                filteredProducts() {
+                    return this.category === 'ALL' ? this.products : this.products.filter(p => p.category === this.category);
+                },
+
+                initAuth() {
+                    window.onAuth((user) => { this.user = user; });
+                    lucide.createIcons();
+                },
+
+                async handleAuth() {
+                    try {
+                        if (this.authMode === 'login') {
+                            await window.fbLogin(this.email, this.password);
+                            alert("Nevolis: Login efetuado!");
+                        } else {
+                            await window.fbRegister(this.email, this.password);
+                            alert("Nevolis: Conta criada com sucesso!");
+                        }
+                        this.showAuth = false;
+                        this.email = ''; this.password = '';
+                    } catch (e) {
+                        alert("Erro Nevolis: " + e.message);
+                    }
+                },
+
+                logout() { window.fbLogout(); },
+                addToCart(p) { this.cart.push(p); alert(p.name + ' foi adicionado à sua sacola!'); }
+            }
+        }
+    </script>
+</body>
+</html>
